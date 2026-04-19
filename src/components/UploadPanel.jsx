@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import api from "../api/axios";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../context/ToastContext";
 
 export default function UploadPanel({ onUploadSuccess }) {
+  const { showToast } = useToast();
   const inputRef = useRef(null);
   const navigate = useNavigate();
   const [uploading, setUploading] = useState(false);
@@ -28,9 +30,10 @@ export default function UploadPanel({ onUploadSuccess }) {
 
       const { chatId } = res.data.data;
       onUploadSuccess();
+      showToast("PDF uploaded successfully", "success");
       navigate(`/chat/${chatId}`);
     } catch (err) {
-      setError(err.response?.data?.message || "Upload failed");
+      showToast(err.response?.data?.message || "Upload failed");
     } finally {
       setUploading(false);
     }

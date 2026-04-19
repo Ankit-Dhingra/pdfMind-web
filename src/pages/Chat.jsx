@@ -5,16 +5,19 @@ import Sidebar from "../components/Sidebar";
 import UploadPanel from "../components/UploadPanel";
 import MessageList from "../components/MessageList";
 import ChatInput from "../components/ChatInput";
+import { useToast } from "../context/ToastContext";
 
 export default function Chat() {
   const { chatId } = useParams();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const [chats, setChats] = useState([]);
   const [messages, setMessages] = useState([]);
   const [currentChat, setCurrentChat] = useState(null);
   const [streaming, setStreaming] = useState(false);
   const [streamingMessage, setStreamingMessage] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Fetch sidebar chat list
   const fetchChats = async () => {
@@ -51,7 +54,7 @@ export default function Chat() {
   }, [chatId]);
 
   const handleNewChat = () => {
-    navigate("/");
+    navigate("/app");
     setMessages([]);
     setCurrentChat(null);
   };
@@ -59,7 +62,7 @@ export default function Chat() {
   const handleDeleteChat = (deletedChatId) => {
     setChats((prev) => prev.filter((c) => c._id !== deletedChatId));
   };
-  
+
   const handleAsk = async (question) => {
     if (!chatId || streaming) return;
 
@@ -114,6 +117,7 @@ export default function Chat() {
         { role: "assistant", content: fullResponse, _id: Date.now() + 1 },
       ]);
     } catch (err) {
+      showToast("Something went wrong. Please try again.");
       console.error("Stream error", err);
       setMessages((prev) => [
         ...prev,
@@ -131,33 +135,64 @@ export default function Chat() {
 
   return (
     <div className="flex h-screen bg-gray-800 overflow-hidden">
+      {/* Overlay for mobile */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-20 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       <Sidebar
         chats={chats}
         onNewChat={handleNewChat}
         onDeleteChat={handleDeleteChat}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
 
-      {/* Main Panel */}
-      <div className="flex-1 ml-64 flex flex-col h-screen">
+      <div className="flex-1 lg:ml-64 flex flex-col h-screen">
+        {/* Mobile header */}
+        <div className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-gray-700 bg-gray-800">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="text-gray-400 hover:text-white transition-colors"
+          >
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+          <p className="text-white text-sm font-medium truncate">
+            {currentChat?.pdfName || "PdfMind"}
+          </p>
+        </div>
+
         {!chatId ? (
           <UploadPanel onUploadSuccess={fetchChats} />
         ) : (
           <>
-            {/* Chat Header */}
-            <div className="px-6 py-3 border-b border-gray-700 bg-gray-800 shrink-0">
+            {/* Desktop chat header */}
+            <div className="hidden lg:block px-6 py-3 border-b border-gray-700 bg-gray-800 shrink-0">
               <p className="text-white font-medium text-sm truncate">
                 {currentChat?.pdfName || "Loading..."}
               </p>
             </div>
 
-            {/* Messages */}
             <MessageList
               messages={messages}
               streaming={streaming}
               streamingMessage={streamingMessage}
             />
-
-            {/* Input */}
             <ChatInput onSend={handleAsk} disabled={streaming} />
           </>
         )}

@@ -2,9 +2,11 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
+import { useToast } from "../context/ToastContext";
 
-export default function Sidebar({ chats, onNewChat, onDeleteChat }) {
+export default function Sidebar({ chats, onNewChat, onDeleteChat, isOpen, onClose }) {
   const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const { chatId } = useParams();
   const [deletingId, setDeletingId] = useState(null);
@@ -12,18 +14,19 @@ export default function Sidebar({ chats, onNewChat, onDeleteChat }) {
 
   const handleLogout = () => {
     logout();
-    navigate("/login");
+    navigate("/");
   };
 
   const handleDelete = async (e, id) => {
-    e.stopPropagation(); // prevent navigating to chat
+    e.stopPropagation();
     setDeletingId(id);
     try {
       await api.delete(`/chats/${id}`);
       onDeleteChat(id);
-      // if deleting active chat → go home
-      if (chatId === id) navigate("/");
+      showToast("Chat deleted", "success");
+      if (chatId === id) navigate("/app");
     } catch (err) {
+      showToast("Failed to delete chat");
       console.error("Delete failed", err);
     } finally {
       setDeletingId(null);
@@ -36,7 +39,19 @@ export default function Sidebar({ chats, onNewChat, onDeleteChat }) {
   };
 
   return (
-    <div className="w-64 h-screen bg-gray-900 border-r border-gray-700 flex flex-col fixed left-0 top-0">
+    <div
+      className={`w-64 h-screen bg-gray-900 border-r border-gray-700 flex flex-col fixed left-0 top-0 z-30 transition-transform duration-300 ${
+        isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+      }`}
+    >
+      {/* Mobile close button */}
+      <button
+        onClick={onClose}
+        className="lg:hidden absolute top-3 right-3 text-gray-500 hover:text-white transition-colors"
+      >
+        ✕
+      </button>
+
       {/* Logo */}
       <div className="p-4 border-b border-gray-700">
         <h1 className="text-white font-bold text-xl">PdfMind</h1>
@@ -66,19 +81,21 @@ export default function Sidebar({ chats, onNewChat, onDeleteChat }) {
                 key={chat._id}
                 onMouseEnter={() => setHoveredId(chat._id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors group ${
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${
                   chatId === chat._id
                     ? "bg-gray-700 text-white"
                     : "text-gray-400 hover:bg-gray-800 hover:text-white"
                 }`}
-                onClick={() => navigate(`/chat/${chat._id}`)}
+                onClick={() => {
+                  navigate(`/chat/${chat._id}`);
+                  onClose?.();
+                }}
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm truncate">{chat.pdfName}</p>
                   <p className="text-xs text-gray-600 mt-0.5">{formatDate(chat.createdAt)}</p>
                 </div>
 
-                {/* Delete button — show on hover */}
                 {(hoveredId === chat._id || deletingId === chat._id) && (
                   <button
                     onClick={(e) => handleDelete(e, chat._id)}
