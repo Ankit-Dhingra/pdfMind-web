@@ -5,12 +5,15 @@ import Sidebar from "../components/Sidebar";
 import UploadPanel from "../components/UploadPanel";
 import MessageList from "../components/MessageList";
 import ChatInput from "../components/ChatInput";
+import DemoLimitModal from "../components/DemoLimitModal";
 import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/AuthContext";
 
 export default function Chat() {
   const { chatId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { user, refreshUser } = useAuth();
 
   const [chats, setChats] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -19,11 +22,21 @@ export default function Chat() {
   const [streamingMessage, setStreamingMessage] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Demo limit modal state
+  const [showLimitModal, setShowLimitModal] = useState(false);
+  const [limitMessage, setLimitMessage] = useState("");
+
+  const handleLimitReached = (msg) => {
+    setLimitMessage(msg || "You have reached the demo limit. Please create a free account to continue!");
+    setShowLimitModal(true);
+  };
+
   // Fetch sidebar chat list
   const fetchChats = async () => {
     try {
       const res = await api.get("/chats");
       setChats(res.data.data.chats);
+      refreshUser?.();
     } catch (err) {
       console.error("Failed to fetch chats", err);
     }
@@ -35,6 +48,7 @@ export default function Chat() {
       const res = await api.get(`/chats/${id}`);
       setMessages(res.data.data.messages);
       setCurrentChat(res.data.data.chat);
+      refreshUser?.();
     } catch (err) {
       console.error("Failed to fetch messages", err);
     }
@@ -54,6 +68,10 @@ export default function Chat() {
   }, [chatId]);
 
   const handleNewChat = () => {
+    if (user?.isGuest && chats.length >= 1) {
+      handleLimitReached("You've uploaded your 1 free demo PDF. Sign up or log in to upload unlimited PDFs!");
+      return;
+    }
     navigate("/app");
     setMessages([]);
     setCurrentChat(null);
@@ -61,10 +79,20 @@ export default function Chat() {
 
   const handleDeleteChat = (deletedChatId) => {
     setChats((prev) => prev.filter((c) => c._id !== deletedChatId));
+    refreshUser?.();
   };
+
+  const guestQuestionsCount = user?.isGuest
+    ? messages.filter((m) => m.role === "user").length
+    : 0;
 
   const handleAsk = async (question) => {
     if (!chatId || streaming) return;
+
+    if (user?.isGuest && guestQuestionsCount >= 2) {
+      handleLimitReached("You've asked 2 questions in demo mode. Create a free account or sign in to continue chatting!");
+      return;
+    }
 
     // Optimistically add user message
     const userMsg = { role: "user", content: question, _id: Date.now() };
@@ -85,6 +113,13 @@ export default function Chat() {
           body: JSON.stringify({ question }),
         },
       );
+
+      if (response.status === 403) {
+        const errorData = await response.json();
+        setMessages((prev) => prev.filter((m) => m._id !== userMsg._id));
+        handleLimitReached(errorData.message);
+        return;
+      }
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -116,6 +151,7 @@ export default function Chat() {
         ...prev,
         { role: "assistant", content: fullResponse, _id: Date.now() + 1 },
       ]);
+      refreshUser?.();
     } catch (err) {
       showToast("Something went wrong. Please try again.");
       console.error("Stream error", err);
@@ -149,6 +185,7 @@ export default function Chat() {
         onDeleteChat={handleDeleteChat}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        onLimitReached={handleLimitReached}
       />
 
       <div className="flex-1 lg:ml-64 flex flex-col h-screen">
@@ -178,14 +215,30 @@ export default function Chat() {
         </div>
 
         {!chatId ? (
-          <UploadPanel onUploadSuccess={fetchChats} />
+          <UploadPanel
+            onUploadSuccess={fetchChats}
+            onLimitReached={handleLimitReached}
+          />
         ) : (
           <>
             {/* Desktop chat header */}
-            <div className="hidden lg:block px-6 py-3 border-b border-gray-700 bg-gray-800 shrink-0">
+            <div className="hidden lg:flex items-center justify-between px-6 py-3 border-b border-gray-700 bg-gray-800 shrink-0">
               <p className="text-white font-medium text-sm truncate">
                 {currentChat?.pdfName || "Loading..."}
               </p>
+              {user?.isGuest && (
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                    Demo: {guestQuestionsCount}/2 questions used
+                  </span>
+                  <button
+                    onClick={() => navigate("/register")}
+                    className="text-blue-400 hover:text-blue-300 font-medium"
+                  >
+                    Unlock unlimited
+                  </button>
+                </div>
+              )}
             </div>
 
             <MessageList
@@ -193,10 +246,35 @@ export default function Chat() {
               streaming={streaming}
               streamingMessage={streamingMessage}
             />
-            <ChatInput onSend={handleAsk} disabled={streaming} />
+
+            {user?.isGuest && guestQuestionsCount >= 2 && (
+              <div className="mx-4 mb-2 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center justify-between">
+                <p className="text-xs text-amber-300">
+                  ⚡ You have used your 2 free demo questions for this document.
+                </p>
+                <button
+                  onClick={() => handleLimitReached("Create a free account or sign in to keep chatting without limits!")}
+                  className="bg-amber-500 hover:bg-amber-400 text-gray-900 font-semibold text-xs px-3 py-1.5 rounded-lg transition-colors"
+                >
+                  Sign Up Free
+                </button>
+              </div>
+            )}
+
+            <ChatInput
+              onSend={handleAsk}
+              disabled={streaming || (user?.isGuest && guestQuestionsCount >= 2)}
+            />
           </>
         )}
       </div>
+
+      {/* Demo Limit Modal */}
+      <DemoLimitModal
+        isOpen={showLimitModal}
+        onClose={() => setShowLimitModal(false)}
+        message={limitMessage}
+      />
     </div>
   );
 }

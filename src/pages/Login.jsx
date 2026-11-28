@@ -3,11 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,6 +21,19 @@ export default function Login() {
       setError(err.response?.data?.message || "Login failed");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGuestLogin = async () => {
+    setError("");
+    setGuestLoading(true);
+    try {
+      await continueAsGuest();
+      navigate("/app");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to start demo session");
+    } finally {
+      setGuestLoading(false);
     }
   };
 
@@ -64,12 +78,40 @@ export default function Login() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || guestLoading}
             className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium py-3 rounded-lg transition-colors"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
+
+        <div className="relative my-6">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-gray-700"></div>
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-gray-800 px-3 text-gray-400">Or continue with</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGuestLogin}
+          disabled={guestLoading || loading}
+          className="w-full flex items-center justify-center gap-2 bg-gray-700/60 hover:bg-gray-700 border border-gray-600/60 text-white text-sm font-medium py-3 rounded-lg transition-all"
+        >
+          {guestLoading ? (
+            <span className="flex items-center gap-2">
+              <span className="w-4 h-4 border-2 border-white/50 border-t-transparent rounded-full animate-spin"></span>
+              Starting Demo...
+            </span>
+          ) : (
+            <>
+              <span>⚡</span>
+              <span>Try Demo as Guest (No sign in needed)</span>
+            </>
+          )}
+        </button>
 
         <p className="text-center text-gray-400 text-sm mt-6">
           Don't have an account?{" "}

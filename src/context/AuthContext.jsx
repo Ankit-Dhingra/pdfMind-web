@@ -8,6 +8,16 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const refreshUser = async () => {
+    try {
+      const res = await api.get("/auth/me");
+      setUser(res.data.data.user);
+      localStorage.setItem("user", JSON.stringify(res.data.data.user));
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     const savedToken = localStorage.getItem("token");
 
@@ -49,6 +59,21 @@ export const AuthProvider = ({ children }) => {
     return user;
   };
 
+  const continueAsGuest = async () => {
+    let deviceId = localStorage.getItem("pdfmind_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
+      localStorage.setItem("pdfmind_device_id", deviceId);
+    }
+    const res = await api.post("/auth/guest", { deviceId });
+    const { token, user } = res.data.data;
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(user));
+    setToken(token);
+    setUser(user);
+    return user;
+  };
+
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -58,7 +83,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, register, logout, loading }}
+      value={{ user, token, login, register, continueAsGuest, logout, refreshUser, loading }}
     >
       {children}
     </AuthContext.Provider>

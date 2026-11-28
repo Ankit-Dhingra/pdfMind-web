@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import { useToast } from "../context/ToastContext";
 
-export default function Sidebar({ chats, onNewChat, onDeleteChat, isOpen, onClose }) {
+export default function Sidebar({ chats, onNewChat, onDeleteChat, isOpen, onClose, onLimitReached }) {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -15,6 +15,14 @@ export default function Sidebar({ chats, onNewChat, onDeleteChat, isOpen, onClos
   const handleLogout = () => {
     logout();
     navigate("/");
+  };
+
+  const handleNewChatClick = () => {
+    if (user?.isGuest && chats.length >= 1) {
+      onLimitReached?.("You have already uploaded 1 PDF in demo mode. Please create a free account or sign in for unlimited uploads!");
+      return;
+    }
+    onNewChat();
   };
 
   const handleDelete = async (e, id) => {
@@ -61,13 +69,31 @@ export default function Sidebar({ chats, onNewChat, onDeleteChat, isOpen, onClos
       {/* New Chat Button */}
       <div className="p-3">
         <button
-          onClick={onNewChat}
+          onClick={handleNewChatClick}
           className="w-full flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors"
         >
           <span className="text-lg leading-none">+</span>
           New Chat
         </button>
       </div>
+
+      {/* Guest Status Banner */}
+      {user?.isGuest && (
+        <div className="mx-3 mb-2 p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl">
+          <div className="flex items-center justify-between text-xs font-semibold text-amber-400 mb-1">
+            <span>⚡ Demo Mode</span>
+            <button
+              onClick={() => navigate("/register")}
+              className="text-amber-300 hover:text-white underline text-[11px]"
+            >
+              Sign up
+            </button>
+          </div>
+          <p className="text-[11px] text-gray-400">
+            {chats.length >= 1 ? "1/1 PDF uploaded" : "0/1 PDF uploaded"} • Max 2 questions
+          </p>
+        </div>
+      )}
 
       {/* Chat History */}
       <div className="flex-1 overflow-y-auto px-3 pb-3">
@@ -121,12 +147,12 @@ export default function Sidebar({ chats, onNewChat, onDeleteChat, isOpen, onClos
       <div className="p-3 border-t border-gray-700">
         <div className="flex items-center justify-between px-2 py-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
-              {user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase()}
+            <div className={`w-7 h-7 rounded-full ${user?.isGuest ? "bg-amber-600" : "bg-blue-600"} flex items-center justify-center text-white text-xs font-bold shrink-0`}>
+              {user?.isGuest ? "G" : (user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase())}
             </div>
             <div className="min-w-0">
               <p className="text-white text-sm truncate">{user?.name || user?.email}</p>
-              <p className="text-gray-500 text-xs truncate">{user?.email}</p>
+              <p className="text-gray-500 text-xs truncate">{user?.isGuest ? "Guest Demo" : user?.email}</p>
             </div>
           </div>
           <button

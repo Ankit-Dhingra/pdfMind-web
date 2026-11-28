@@ -2,8 +2,10 @@ import { useRef, useState } from "react";
 import api from "../api/axios";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/AuthContext";
 
-export default function UploadPanel({ onUploadSuccess }) {
+export default function UploadPanel({ onUploadSuccess, onLimitReached }) {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const inputRef = useRef(null);
   const navigate = useNavigate();
@@ -33,7 +35,11 @@ export default function UploadPanel({ onUploadSuccess }) {
       showToast("PDF uploaded successfully", "success");
       navigate(`/chat/${chatId}`);
     } catch (err) {
-      showToast(err.response?.data?.message || "Upload failed");
+      if (err.response?.status === 403) {
+        onLimitReached?.(err.response?.data?.message);
+      } else {
+        showToast(err.response?.data?.message || "Upload failed");
+      }
     } finally {
       setUploading(false);
     }
@@ -57,6 +63,12 @@ export default function UploadPanel({ onUploadSuccess }) {
           </div>
           <h2 className="text-white text-xl font-semibold">Upload a PDF</h2>
           <p className="text-gray-400 text-sm mt-2">Upload any PDF and start asking questions about it</p>
+          {user?.isGuest && (
+            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium">
+              <span>⚡ Demo Mode:</span>
+              <span>1 PDF upload limit</span>
+            </div>
+          )}
         </div>
 
         {/* Drop Zone */}
