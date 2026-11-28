@@ -69,7 +69,7 @@ export default function Chat() {
 
   const handleNewChat = () => {
     if (user?.isGuest && chats.length >= 1) {
-      handleLimitReached("You've uploaded your 1 free demo PDF. Sign up or log in to upload unlimited PDFs!");
+      handleLimitReached("You have already uploaded 1 PDF in demo mode. Please create a free account or sign in for unlimited uploads!");
       return;
     }
     navigate("/app");
@@ -190,28 +190,38 @@ export default function Chat() {
 
       <div className="flex-1 lg:ml-64 flex flex-col h-screen">
         {/* Mobile header */}
-        <div className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-gray-700 bg-gray-800">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="text-gray-400 hover:text-white transition-colors"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+        <div className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-gray-700 bg-gray-800 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="text-gray-400 hover:text-white transition-colors shrink-0"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-          </button>
-          <p className="text-white text-sm font-medium truncate">
-            {currentChat?.pdfName || "PdfMind"}
-          </p>
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+            </button>
+            <p className="text-white text-sm font-medium truncate">
+              {currentChat?.pdfName || "PdfMind"}
+            </p>
+          </div>
+          {user?.isGuest && (
+            <button
+              onClick={() => handleLimitReached("You have already uploaded 1 PDF in demo mode. Please create a free account or sign in for unlimited uploads!")}
+              className="text-blue-400 hover:text-blue-300 text-xs font-medium shrink-0 ml-2 cursor-pointer"
+            >
+              Unlock unlimited
+            </button>
+          )}
         </div>
 
         {!chatId ? (
@@ -232,8 +242,8 @@ export default function Chat() {
                     Demo: {guestQuestionsCount}/2 questions used
                   </span>
                   <button
-                    onClick={() => navigate("/register")}
-                    className="text-blue-400 hover:text-blue-300 font-medium"
+                    onClick={() => handleLimitReached("You have already uploaded 1 PDF in demo mode. Please create a free account or sign in for unlimited uploads!")}
+                    className="text-blue-400 hover:text-blue-300 font-medium cursor-pointer"
                   >
                     Unlock unlimited
                   </button>
@@ -253,8 +263,8 @@ export default function Chat() {
                   ⚡ You have used your 2 free demo questions for this document.
                 </p>
                 <button
-                  onClick={() => handleLimitReached("Create a free account or sign in to keep chatting without limits!")}
-                  className="bg-amber-500 hover:bg-amber-400 text-gray-900 font-semibold text-xs px-3 py-1.5 rounded-lg transition-colors"
+                  onClick={() => handleLimitReached("You have already uploaded 1 PDF in demo mode. Please create a free account or sign in for unlimited uploads!")}
+                  className="bg-amber-500 hover:bg-amber-400 text-gray-900 font-semibold text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                 >
                   Sign Up Free
                 </button>

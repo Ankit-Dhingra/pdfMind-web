@@ -83,7 +83,7 @@ export default function Sidebar({ chats, onNewChat, onDeleteChat, isOpen, onClos
           <div className="flex items-center justify-between text-xs font-semibold text-amber-400 mb-1">
             <span>⚡ Demo Mode</span>
             <button
-              onClick={() => navigate("/register")}
+              onClick={() => onLimitReached?.("You have already uploaded 1 PDF in demo mode. Please create a free account or sign in for unlimited uploads!")}
               className="text-amber-300 hover:text-white underline text-[11px]"
             >
               Sign up

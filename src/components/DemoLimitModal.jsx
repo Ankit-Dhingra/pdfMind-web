@@ -26,7 +26,7 @@ export default function DemoLimitModal({ isOpen, onClose, message }) {
 
         <h3 className="text-xl font-bold text-white mb-2">Enjoying PdfMind?</h3>
         <p className="text-gray-300 text-sm mb-6 leading-relaxed">
-          {message || "You've reached the free demo limit (1 PDF and 2 questions). Create a free account or sign in to continue chatting with unlimited documents!"}
+          {message || "You have already uploaded 1 PDF in demo mode. Please create a free account or sign in for unlimited uploads!"}
         </p>
 
         <div className="space-y-3">
