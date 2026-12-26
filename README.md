@@ -22,7 +22,7 @@ React, Vite, Tailwind CSS, React Router and Axios. It is hosted on Vercel.
 ## Run it on your computer
 
 1. Start the server first. The steps are in [pdfMind-server](https://github.com/Ankit-Dhingra/pdfMind-server).
-2. In `.env`, set `VITE_API_URL` to your server, for example `http://localhost:5000`.
+2. In `.env`, set `VITE_API_URL` to your server, for example `http://localhost:5000/api`.
 3. Then run:
 
 ```bash
