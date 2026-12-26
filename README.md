@@ -1,16 +1,42 @@
-# React + Vite
+# PDFMind
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Upload a PDF and ask it questions. Answers come only from your file, stream in live and point to the page and lines they came from.
 
-Currently, two official plugins are available:
+**Live app:** https://pdf-mind-web.vercel.app (you can try it as a guest)<br />
+**Server code:** [pdfMind-server](https://github.com/Ankit-Dhingra/pdfMind-server)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+![PDFMind answering a question about a PDF](docs/app.png)
 
-## React Compiler
+## What it does
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Upload a PDF up to 10 MB and start a chat with it
+- Answers stream in word by word, with page and line sources
+- Follow-up questions work, because each chat remembers its last messages
+- Every PDF has its own chat, saved to your account
+- Guests can try 1 PDF and 2 questions without signing up
 
-## Expanding the ESLint configuration
+## Built with
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+React, Vite, Tailwind CSS, React Router and Axios. It is hosted on Vercel.
+
+## Run it on your computer
+
+1. Start the server first. The steps are in [pdfMind-server](https://github.com/Ankit-Dhingra/pdfMind-server).
+2. In `.env`, set `VITE_API_URL` to your server, for example `http://localhost:5000`.
+3. Then run:
+
+```bash
+npm install
+npm run dev
+```
+
+## Where things are
+
+| Folder | What is inside |
+| --- | --- |
+| `src/pages` | Landing, login, register and chat pages |
+| `src/components` | Sidebar, upload panel, messages and the chat box |
+| `src/hooks/useChat.js` | Sends questions and reads the streamed answer |
+| `src/context` | Sign-in and toast messages |
+
+Built by [Ankit Dhingra](https://ankitdhingra.in).
